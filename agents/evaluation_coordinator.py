@@ -27,7 +27,7 @@ def create_evaluation_coordinator():
 
         llm=get_llm(),
 
-        verbose=True,
+        verbose=False,
 
         allow_delegation=False,
 

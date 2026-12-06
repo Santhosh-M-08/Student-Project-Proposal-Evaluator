@@ -27,9 +27,10 @@ def create_technical_reviewer():
 
         llm=get_llm(),
 
-        verbose=True,
+        verbose=False,
 
         allow_delegation=False,
 
-        max_iter=3
+        max_iter=3,
+        max_retry_limit=0
     )

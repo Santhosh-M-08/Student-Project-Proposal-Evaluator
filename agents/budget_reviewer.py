@@ -25,7 +25,7 @@ def create_budget_reviewer():
 
         llm=get_llm(),
 
-        verbose=True,
+        verbose=False,
 
         allow_delegation=False,
 

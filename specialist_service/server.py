@@ -76,7 +76,7 @@ def run_technical_review(proposal, evidence):
         agents=[agent],
         tasks=[task],
         process=Process.sequential,
-        verbose=True,
+        verbose=False,
         memory=False
     )
 

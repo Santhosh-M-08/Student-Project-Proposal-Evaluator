@@ -1,5 +1,6 @@
 import argparse
 import json
+import time
 
 from workflows.human_review import (
     approval_node,
@@ -9,7 +10,7 @@ from workflows.human_review import (
 
 from pathlib import Path
 
-from crewai import Crew, Process
+from crewai import Crew, Process, agent, agent
 
 from langgraph.graph import (
     StateGraph,
@@ -136,10 +137,13 @@ def run_local_review(
 
         process=Process.sequential,
 
-        verbose=True,
+        verbose=False,
 
         memory=False
     )
+    start = time.perf_counter()
+
+    print(f"\n[AGENT] Starting {agent.role}", flush=True)
 
     crew.kickoff(
         inputs={
@@ -149,6 +153,14 @@ def run_local_review(
                 evidence
             )
         }
+    )
+
+    elapsed = time.perf_counter() - start
+
+    print(
+        f"[AGENT] {agent.role} completed "
+        f"in {elapsed:.2f} seconds",
+        flush=True
     )
 
     if task.output is None:
