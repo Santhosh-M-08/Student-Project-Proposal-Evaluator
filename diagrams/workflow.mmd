@@ -13,17 +13,22 @@ graph TD;
 	validation(validation)
 	escalation(escalation)
 	standard_review(standard_review)
+	mentor_approval(mentor_approval)
+	revision(revision)
 	__end__([<p>__end__</p>]):::last
 	__start__ --> prepare;
 	budget_reviewer --> evaluation_coordinator;
+	escalation --> mentor_approval;
 	evaluation_coordinator --> validation;
+	mentor_approval -. &nbsp;finish&nbsp; .-> __end__;
+	mentor_approval -.-> revision;
 	prepare --> proposal_analyst;
 	proposal_analyst --> technical_reviewer;
+	revision --> prepare;
+	standard_review --> mentor_approval;
 	technical_reviewer --> budget_reviewer;
 	validation -.-> escalation;
 	validation -.-> standard_review;
-	escalation --> __end__;
-	standard_review --> __end__;
 	classDef default fill:#f2f0ff,line-height:1.2
 	classDef first fill-opacity:0
 	classDef last fill:#bfb6fc

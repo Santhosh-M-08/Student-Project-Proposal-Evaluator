@@ -1,6 +1,12 @@
 import argparse
 import json
 
+from workflows.human_review import (
+    approval_node,
+    route_after_approval,
+    revision_node
+)
+
 from pathlib import Path
 
 from crewai import Crew, Process
@@ -95,6 +101,10 @@ def prepare_node(state):
         "escalation_reasons": [],
 
         "status": "evaluating",
+
+        "release_ready": False,
+
+        "final_verdict": None,
 
         "workflow_trace": trace(
             state, "prepare"
@@ -508,7 +518,7 @@ def standard_review_node(state):
 # Build LangGraph workflow
 # ----------------------------------------
 
-def build_graph():
+def build_graph(checkpointer=None):
 
     builder = StateGraph(EvaluationState)
 
@@ -586,12 +596,56 @@ def build_graph():
         }
     )
 
-    builder.add_edge(
-        "escalation", END
-    )
+    if checkpointer is not None:
 
-    builder.add_edge(
-        "standard_review", END
+        builder.add_node(
+            "mentor_approval",
+            approval_node
+        )
+
+        builder.add_node(
+            "revision",
+            revision_node
+        )
+
+        builder.add_edge(
+            "escalation",
+            "mentor_approval"
+        )
+
+        builder.add_edge(
+            "standard_review",
+            "mentor_approval"
+        )
+
+        builder.add_conditional_edges(
+            "mentor_approval",
+
+            route_after_approval,
+
+            {
+                "revision": "revision",
+                "finish": END
+            }
+        )
+
+        builder.add_edge(
+            "revision",
+            "prepare"
+        )
+
+    else:
+
+        builder.add_edge(
+            "escalation", END
+        )
+
+        builder.add_edge(
+            "standard_review", END
+        )
+
+    return builder.compile(
+        checkpointer=checkpointer
     )
 
     return builder.compile()
