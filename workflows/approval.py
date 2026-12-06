@@ -7,6 +7,7 @@ from pathlib import Path
 from langgraph.checkpoint.sqlite import (
     SqliteSaver
 )
+from email_validator import validate_email, EmailNotValidError
 
 from langgraph.types import Command
 
@@ -50,21 +51,45 @@ def validate_pdf(proposal_file):
     return str(path)
 
 
-def start_evaluation(proposal_file):
+def start_evaluation(
+    proposal_file,
+    student_name="",
+    student_email=""
+):
 
-    proposal_file = validate_pdf(
-        proposal_file
-    )
+    # Validate student details
+    student_name = student_name.strip()
+    student_email = student_email.strip()
 
+    if student_name or student_email:
+
+        if not student_name:
+            raise ValueError("Student name is required.")
+
+        try:
+            student_email = validate_email(
+                student_email,
+                check_deliverability=False
+            ).normalized
+
+        except EmailNotValidError as error:
+            raise ValueError(str(error)) from error
+
+    # Validate proposal PDF
+    proposal_file = validate_pdf(proposal_file)
+
+    # Generate evaluation ID
     thread_id = str(uuid.uuid4())
 
     print("\nEvaluation ID:", thread_id)
 
+    # Create database directory
     DB_PATH.parent.mkdir(
         parents=True,
         exist_ok=True
     )
 
+    # Initialize persistent workflow
     with SqliteSaver.from_conn_string(
         str(DB_PATH)
     ) as checkpointer:
@@ -76,11 +101,10 @@ def start_evaluation(proposal_file):
         graph.invoke(
             {
                 "proposal_file": proposal_file,
-
+                "student_name": student_name,
+                "student_email": student_email,
                 "revision_number": 1,
-
                 "decision_history": [],
-
                 "release_ready": False
             },
             config=config

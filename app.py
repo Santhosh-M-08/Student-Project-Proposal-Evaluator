@@ -317,7 +317,20 @@ Approved Evaluation Report
 elif page == "New Evaluation":
 
     st.header("Submit a project proposal")
+    student_name = st.text_input(
+        "Student Name",
+        placeholder="Enter your full name"
+    )
 
+    student_email = st.text_input(
+        "Student Email",
+        placeholder="student@example.com"
+    )
+
+    st.caption(
+        "The mentor-approved evaluation report "
+        "will be sent to this email address."
+    )
     source = st.radio(
         "Proposal source",
         [
@@ -396,8 +409,16 @@ elif page == "New Evaluation":
                 "Agents are evaluating the proposal..."
             ):
 
+                if not student_name.strip():
+                    raise ValueError("Enter the student name.")
+
+                if not student_email.strip():
+                    raise ValueError("Enter the student email.")
+
                 thread_id, state = start_evaluation(
-                    proposal_path
+                    proposal_path,
+                    student_name=student_name,
+                    student_email=student_email
                 )
 
                 save_report(thread_id, state)

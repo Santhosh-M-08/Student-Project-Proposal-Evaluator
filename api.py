@@ -46,6 +46,8 @@ logger = logging.getLogger(__name__)
 class EvaluationRequest(BaseModel):
 
     proposal_name: str
+    student_name: str
+    student_email: str
 
 
 # ==========================================
@@ -212,10 +214,21 @@ def evaluate_proposal(
             detail="Sample proposal not found"
         )
 
+    if (
+        not request.student_name.strip()
+        or not request.student_email.strip()
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="Student name and email are required."
+        )
+
     try:
 
         thread_id, state = start_evaluation(
-            str(proposal_path)
+            str(proposal_path),
+            student_name=request.student_name,
+            student_email=request.student_email
         )
 
         save_report(thread_id, state)
@@ -225,6 +238,13 @@ def evaluate_proposal(
             state
         )
 
+    except ValueError as error:
+
+        raise HTTPException(
+            status_code=422,
+            detail=str(error)
+        )
+    
     except Exception:
 
         logger.exception(
@@ -394,6 +414,20 @@ def release_evaluation(
             )
 
     citation_text = "\n".join(citations)
+    student_name = state.get(
+        "student_name", ""
+    ).strip()
+
+    student_email = state.get(
+        "student_email", ""
+    ).strip()
+
+    if not student_email:
+
+        raise HTTPException(
+            status_code=409,
+            detail="No student email is associated with this evaluation."
+        )
 
     subject = (
         f"Project Proposal Evaluation: "
@@ -401,7 +435,7 @@ def release_evaluation(
     )
 
     email_body = f"""
-Dear Student,
+Dear {student_name or "Student"},
 
 Your project proposal evaluation has been
 completed and reviewed by a mentor.
@@ -452,6 +486,8 @@ Automated Evaluation System
     return {
         "evaluation_id": str(evaluation_id),
         "proposal": proposal_name,
+        "student_name": student_name,
+        "recipient_email": student_email,
         "status": "approved",
         "release_ready": True,
         "final_verdict": final_verdict,

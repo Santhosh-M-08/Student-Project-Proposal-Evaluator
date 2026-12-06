@@ -36,3 +36,6 @@ class EvaluationState(TypedDict, total=False):
     decision_history: list[dict]
 
     release_ready: bool
+
+    student_name: str
+    student_email: str
