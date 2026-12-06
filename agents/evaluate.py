@@ -378,12 +378,7 @@ def evaluate_proposal(file_path):
             "The deterministic budget check is: "
             "{budget_check}"
         ),
-        "all_evidence",
-        context=[
-            analyst_task,
-            technical_task,
-            budget_task
-        ]
+        "all_evidence"
     )
 
     inputs = {

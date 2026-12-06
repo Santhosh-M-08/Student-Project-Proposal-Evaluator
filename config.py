@@ -33,3 +33,22 @@ RAG_MIN_SIMILARITY = float(
 
 CHUNK_SIZE = 150
 CHUNK_OVERLAP = 30
+
+# A2A specialist configuration
+
+A2A_SERVER_HOST = os.getenv(
+    "A2A_SERVER_HOST", "127.0.0.1"
+)
+
+A2A_SERVER_PORT = int(
+    os.getenv("A2A_SERVER_PORT", "8001")
+)
+
+A2A_SERVER_URL = os.getenv(
+    "A2A_SERVER_URL",
+    "http://127.0.0.1:8001"
+).rstrip("/")
+
+A2A_TIMEOUT = float(
+    os.getenv("A2A_TIMEOUT", "600")
+)

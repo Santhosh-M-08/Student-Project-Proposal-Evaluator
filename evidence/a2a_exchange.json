@@ -1,0 +1,75 @@
+{
+    "timestamp": "2026-12-06T07:35:19.829530+00:00",
+    "client_process_id": 24520,
+    "agent_card": {
+        "capabilities": {
+            "streaming": false
+        },
+        "defaultInputModes": [
+            "text/plain"
+        ],
+        "defaultOutputModes": [
+            "text/plain"
+        ],
+        "description": "Independent technical specialist for student project evaluation",
+        "name": "Technical Reviewer",
+        "preferredTransport": "JSONRPC",
+        "protocolVersion": "0.3.0",
+        "skills": [
+            {
+                "description": "Evaluates student project technical feasibility using retrieved departmental policies and laboratory resource documents.",
+                "examples": [
+                    "Evaluate a student software project proposal",
+                    "Check hardware and resource requirements"
+                ],
+                "id": "technical_proposal_review",
+                "name": "Technical Proposal Review",
+                "tags": [
+                    "education",
+                    "technical-review",
+                    "rag",
+                    "crewai"
+                ]
+            }
+        ],
+        "url": "http://127.0.0.1:8001/",
+        "version": "1.0.0"
+    },
+    "request": {
+        "jsonrpc": "2.0",
+        "id": "b8f00970-c788-4f7b-8927-1f15995ff5ce",
+        "method": "message/send",
+        "params": {
+            "message": {
+                "kind": "message",
+                "role": "user",
+                "messageId": "a07c0dfd-cc29-42d7-a57a-c02d57362f37",
+                "parts": [
+                    {
+                        "kind": "text",
+                        "text": "{\"proposal\": \"STUDENT PROJECT PROPOSAL EVALUATOR  /  SAMPLE DATA\\nPROP-001  |  Version 1.0  |  Fictional demonstration only\\nCampus FAQ Search Assistant\\nSample A - standard proposal\\n1. Team, problem and objectives\\nThree students propose a searchable FAQ assistant for fictional campus documents. Objectives:\\nretrieve relevant passages, display source citations, and answer at least 16 of 20 prepared test\\nquestions correctly.\\n2. Approach and deliverables\\nBuild a local Python and SQLite application with a browser interface and keyword retrieval as a\\nbaseline. Deliver a working search assistant, test report, source code and user guide. Use synthetic\\nFAQs created by the team for unrestricted classroom use; no real student records are required.\\n3. Resources and budget\\nUse an existing CPU-only lab desktop (INR 0, booking requested), Python and SQLite (INR 0), one\\nprototype consumables package (INR 1,200) and one printing package (INR 300). Total estimated\\ncost: INR 1,500. No paid services or dedicated GPU required.\\n4. Timeline and validation\\nWeeks 1-2: requirements and documents; 3-5: implementation; 6-7: testing; 8: demonstration.\\nCompare retrieval accuracy to keyword search baseline and report failed questions. Confirm lab\\nbooking before implementation.\\nSynthetic training material - not an official college policy. Page 1 of 1\", \"evidence\": [{\"text\": \"STUDENT PROJECT PROPOSAL EVALUATOR / SAMPLE DATA LAB-01 | Version 1.0 | Fictional demonstration only Laboratory Resource Catalogue Available resources and access 1. General computing lab Twenty shared CPU-only desktops are available for scheduled coursework. Each has 16 GB RAM. Use is available at zero additional acquisition cost, subject to booking. No dedicated GPU is installed in these desktops. 2. Hardware access The lab does not provide Raspberry Pi kits or USB cameras for take-home use. A proposal requiring such equipment must include a funded purchase or documented external access. 3. Demonstration footage An approved sample traffic-video collection is available for offline classroom demonstration. It may be used to demonstrate a prototype but is not evidence of live deployment performance. 4. Software and storage Python, a browser, Git, SQLite, and standard open-source data science libraries are available. Local prototype storage is supported. Paid software, external hosting, and high-volume storage are\", \"source\": \"lab_resources.pdf\", \"page\": 1, \"chunk\": 1, \"similarity\": 0.7627, \"citation\": \"[lab_resources.pdf, p. 1]\", \"evidence_id\": \"E5\"}, {\"text\": \"STUDENT PROJECT PROPOSAL EVALUATOR / SAMPLE DATA LAB-01 | Version 1.0 | Fictional demonstration only Laboratory Resource Catalogue Resource restrictions 5. GPU and cloud resources Dedicated GPU hardware and paid cloud GPU access are not included in the standard lab allocation. Evidence of authorized external access and cost is required for any proposal that depends on these resources. 6. Feasibility checks For CPU-only environments, consider lightweight models, smaller datasets, pre-trained inference, and reduced frame rates where appropriate. Such alternatives require a feasibility test and must not be represented as guaranteed performance. 7. Availability confirmation A proposal relying on shared equipment must confirm its booking with the lab supervisor before implementation. Unlisted equipment or uncertain availability must be escalated for clarification. Synthetic training material - not an official college policy. Page 2 of 2\", \"source\": \"lab_resources.pdf\", \"page\": 2, \"chunk\": 1, \"similarity\": 0.7569, \"citation\": \"[lab_resources.pdf, p. 2]\", \"evidence_id\": \"E6\"}, {\"text\": \"4. Software and storage Python, a browser, Git, SQLite, and standard open-source data science libraries are available. Local prototype storage is supported. Paid software, external hosting, and high-volume storage are not automatically provided. Synthetic training material - not an official college policy. Page 1 of 2\", \"source\": \"lab_resources.pdf\", \"page\": 1, \"chunk\": 2, \"similarity\": 0.6911, \"citation\": \"[lab_resources.pdf, p. 1]\", \"evidence_id\": \"E7\"}, {\"text\": \"STUDENT PROJECT PROPOSAL EVALUATOR / SAMPLE DATA TEC-01 | Version 1.0 | Fictional demonstration only Technology and Data Guidelines Data governance and security 4. Data permissions Use approved, public, properly licensed, or consented datasets. Document the source and permission basis. If the source or license is unknown, request evidence before approving the data-dependent portion. 5. Personal data and secrets Do not commit API keys, passwords, private student records, or personal data to source control. Use environment variables and synthetic or anonymized examples for demonstrations. 6. External services Paid or external services must have documented costs, access permissions and a viable fallback. No unverified assumption about unlimited free access or available cloud compute is allowed. Synthetic training material - not an official college policy. Page 2 of 2\", \"source\": \"technology_guidelines.pdf\", \"page\": 2, \"chunk\": 1, \"similarity\": 0.7147, \"citation\": \"[technology_guidelines.pdf, p. 2]\", \"evidence_id\": \"E8\"}, {\"text\": \"STUDENT PROJECT PROPOSAL EVALUATOR / SAMPLE DATA TEC-01 | Version 1.0 | Fictional demonstration only Technology and Data Guidelines Technology selection 1. Approved prototype stack Python, Java, JavaScript, HTML/CSS, SQLite, and open-source frameworks may be used for academic prototypes. The stack must match available resources and team skills. 2. AI and machine learning Projects using AI must describe data sources, intended model, computational needs, evaluation metrics, and a baseline. Lightweight pre-trained inference is permitted when data and model licenses allow it. 3. Testing requirements Define measurable acceptance criteria and test on representative inputs. A prototype must document limitations and failure cases. Do not claim real-world accuracy or deployment readiness without evidence. Synthetic training material - not an official college policy. Page 1 of 2\", \"source\": \"technology_guidelines.pdf\", \"page\": 1, \"chunk\": 1, \"similarity\": 0.6577, \"citation\": \"[technology_guidelines.pdf, p. 1]\", \"evidence_id\": \"E9\"}]}"
+                    }
+                ]
+            },
+            "configuration": {
+                "blocking": true
+            }
+        }
+    },
+    "response": {
+        "id": "b8f00970-c788-4f7b-8927-1f15995ff5ce",
+        "jsonrpc": "2.0",
+        "result": {
+            "contextId": "b6302348-e1d9-4e59-8670-2a0572049258",
+            "kind": "message",
+            "messageId": "e24cb607-d9d8-46f9-87ab-c4ca1052660e",
+            "parts": [
+                {
+                    "kind": "text",
+                    "text": "{\"success\": true, \"agent\": \"Technical Reviewer\", \"process_id\": 11096, \"review\": {\"verdict\": \"needs_human_review\", \"summary\": \"The proposal requires human review due to insufficient evidence for critical resource and data permission constraints.\", \"findings\": [{\"claim\": \"The proposal does not confirm lab booking before implementation\", \"evidence_id\": \"E6\", \"quote\": \"A proposal relying on shared equipment must confirm its booking with the lab supervisor before implementation.\"}, {\"claim\": \"The proposal lacks documentation of synthetic data permissions\", \"evidence_id\": \"E8\", \"quote\": \"Document the source and permission basis. If the source or license is unknown, request evidence before approving the data-dependent portion.\"}], \"missing_information\": [\"Evidence of lab booking confirmation for the CPU-only desktops\", \"Source and permission basis for synthetic training material\"], \"recommendations\": [\"Confirm lab booking with lab supervisor before implementation\", \"Document source and permission basis for synthetic training material\"], \"conflicts\": [\"Proposal claims no real student records are required but synthetic training material is not an official college policy\"]}}"
+                }
+            ],
+            "role": "agent"
+        }
+    }
+}

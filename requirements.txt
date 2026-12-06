@@ -1,7 +1,7 @@
 crewai
 langgraph
 langgraph-checkpoint-sqlite
-a2a-sdk
+a2a-sdk[http-server]==0.3.11
 litellm
 chromadb
 pypdf
