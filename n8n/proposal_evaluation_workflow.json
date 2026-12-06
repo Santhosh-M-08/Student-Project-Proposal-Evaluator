@@ -1,0 +1,126 @@
+{
+  "name": "proposal_evaluation_workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a90c66cb-461e-4c79-9d28-2cf9bf3e8a5e",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3bec6c5c-1c2f-4964-8346-3547c8000a1b",
+              "name": "proposal_name",
+              "value": "valid_proposal.pdf",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "8cc62e62-7b3f-4483-ac78-413c86d17134",
+      "name": "Select Proposal"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/evaluations",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "proposal_name",
+              "value": "={{ $json.proposal_name }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 600000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "c4d7913a-48ef-44a9-bb15-a500f2c06b37",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\n\nreturn [\n  {\n    json: {\n      evaluation_id: result.evaluation_id,\n      proposal: result.proposal,\n      status: result.status,\n\n      draft_verdict: result.draft_verdict,\n      final_verdict: result.final_verdict,\n\n      budget_check: result.budget_check,\n\n      validation_errors:\n        result.validation_errors || [],\n\n      escalation_reasons:\n        result.escalation_reasons || [],\n\n      release_ready: result.release_ready,\n\n      logged_at: new Date().toISOString(),\n\n      message: result.release_ready\n        ? \"Report approved for release\"\n        : \"Report not yet eligible for release\"\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "1b983299-cd3d-478f-9260-833baa2a84ba",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Select Proposal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Proposal": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0130a8d3-d128-49c2-a448-83942d4929aa",
+  "meta": {
+    "instanceId": "57d69663e0268fa81908d02e355bf5f521626a269f65fb3949feb46de4d17fd1"
+  },
+  "nodeGroups": [],
+  "id": "BKWw5hR8zmz4Y7jD",
+  "tags": []
+}

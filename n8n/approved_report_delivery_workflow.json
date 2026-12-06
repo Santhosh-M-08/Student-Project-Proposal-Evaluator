@@ -1,0 +1,156 @@
+{
+  "name": "approved_report_delivery_workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "37e7c874-6d29-4cf6-8b3f-516a3ade992b",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "fromEmail": "santhu31102005@gmail.com",
+        "toEmail": "={{ $('Select Evaluation').first().json.recipient_email }}",
+        "subject": "={{ $json.email_subject }}",
+        "html": "={{ $json.email_body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "9b43ccdc-e093-4889-9f69-96c72e5c5562",
+      "name": "Send an Email",
+      "webhookId": "7bbf399a-3d08-42ff-acd0-e491a9c1b09b",
+      "credentials": {
+        "smtp": {
+          "id": "xzlaALfZ66L8uEIH",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7fde23a8-7592-4d1c-907f-3fa0e395842d",
+              "name": "evaluation_id",
+              "value": "9c706df3-bc95-4689-b91c-fd49ec20096f",
+              "type": "string"
+            },
+            {
+              "id": "40716100-2916-45e6-b5b3-8c2f50e224c5",
+              "name": "recipient_email",
+              "value": "Your test recipient email address",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "b96222bb-b1e5-4ba8-b67c-ddcc3f88eafe",
+      "name": "Select Evaluation"
+    },
+    {
+      "parameters": {
+        "jsCode": "const smtpResult = $input.first().json;\nconst report = $('Verify Mentor Approval').first().json;\nconst selection = $('Select Evaluation').first().json;\n\nreturn [\n  {\n    json: {\n      evaluation_id: report.evaluation_id,\n      proposal: report.proposal,\n      final_verdict: report.final_verdict,\n      mentor_approved: true,\n      recipient: selection.recipient_email,\n      status: \"smtp_submission_completed\",\n      message_id: smtpResult.messageId || null,\n      smtp_response: smtpResult,\n      timestamp: new Date().toISOString()\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "f776d89f-a9ec-4d7c-b236-7860d012984c",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "url": "={{ 'http://127.0.0.1:8000/evaluations/' + $json.evaluation_id + '/release' }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "e34b3e53-9f18-4e5d-811e-f947cbe77cc9",
+      "name": "Verify Mentor Approval"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Select Evaluation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Evaluation": {
+      "main": [
+        [
+          {
+            "node": "Verify Mentor Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send an Email": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Mentor Approval": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e9d45517-2168-4e3d-bb23-ec772c3e45ec",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "57d69663e0268fa81908d02e355bf5f521626a269f65fb3949feb46de4d17fd1"
+  },
+  "nodeGroups": [],
+  "id": "kyAcCPVUOOkGqa34",
+  "tags": []
+}
