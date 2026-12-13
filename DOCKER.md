@@ -92,3 +92,23 @@ The manual workflow remains available; do not run it again for a report already 
 
 Approve sends the full released report. Revise and Reject send only the saved mentor
 decision and comments to the student. No earlier decisions are replayed.
+
+## Set up mentor login
+
+From the project folder, with the dashboard running:
+
+```powershell
+docker compose exec dashboard python -m workflows.mentor_auth
+```
+
+Choose a username and type a unique password of at least 12 characters. The
+password is not echoed. The account is saved as a salted password hash in the
+persistent database volume; no default password is included. Open **Mentor
+Login** to sign in. After sign-in the dashboard shows saved proposals and
+enables mentor decisions. Changing the account signs existing sessions out.
+Students can submit a new proposal without seeing other evaluations.
+
+This is a single-account login for a local or restricted-access demo. Before
+hosting it, use HTTPS with an access gate, keep the API, n8n, and internal
+services private, and use sample records unless you have approval to process
+real student data.

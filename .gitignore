@@ -28,3 +28,6 @@ database/*.sqlite3
 database/*.sqlite3-wal
 database/*.sqlite3-shm
 database/*.sqlite3-journal
+# Local mentor password hash and temporary writes
+database/mentor_account.json
+database/tmp*

@@ -3,9 +3,11 @@ import uuid
 
 from html import escape
 from pathlib import Path
+from time import monotonic
 
 import streamlit as st
 from workflows.report_delivery import dispatch_mentor_decision
+from workflows.mentor_auth import LoginThrottle, SESSION_SECONDS, load_account
 
 from config import (
     BASE_DIR,
@@ -224,6 +226,27 @@ def summary_cards(cards, layout="pe-grid"):
     st.markdown(f'<div class="{layout}">{"".join(tiles)}</div>', unsafe_allow_html=True)
 
 
+@st.cache_resource
+def mentor_throttle():
+    return LoginThrottle()
+
+
+def signed_in_mentor():
+    session = st.session_state.get("mentor_login")
+    if not session:
+        return None
+    account = load_account()
+    if account and account.version == session[0] and monotonic() < session[1]:
+        return account.username
+    sign_out_mentor()
+    return None
+
+
+def sign_out_mentor():
+    st.session_state.pop("mentor_login", None)
+    st.session_state.pop("report_delivery_attempt", None)
+
+
 def open_page(destination):
     st.session_state["workspace_page"] = destination
 
@@ -235,15 +258,20 @@ st.sidebar.markdown(
 )
 page = st.sidebar.radio(
     "Workspace",
-    ["Dashboard", "New Evaluation", "Evaluation History", "Knowledge Base"],
+    ["Dashboard", "New Evaluation", "Evaluation History", "Knowledge Base", "Mentor Login"],
     key="workspace_page",
 )
+
+mentor_identity = signed_in_mentor()
+if mentor_identity:
+    st.sidebar.caption("Mentor signed in")
+    st.sidebar.button("Sign out", key="sidebar_mentor_logout", on_click=sign_out_mentor)
 
 with st.sidebar.expander("How the system works"):
     st.caption("CrewAI agents analyze proposals. LangGraph coordinates review, ChromaDB retrieves policies, and A2A calls a remote specialist. SQLite saves decisions; n8n handles email.")
 st.sidebar.markdown(
     '<div class="pe-sidebar-note"><strong><span class="pe-sidebar-dot" aria-hidden="true"></span>'
-    'Local demo</strong>Mentor access is for demonstration.</div>',
+    'Local demo</strong>Mentor sign-in required for review.</div>',
     unsafe_allow_html=True,
 )
 
@@ -275,6 +303,9 @@ if page == "Dashboard":
         st.button("New evaluation", type="primary", on_click=open_page, args=("New Evaluation",))
         st.button("Review evaluations", on_click=open_page, args=("Evaluation History",))
 
+    if not mentor_identity:
+        st.info("Sign in as a mentor to see evaluation counts and recent proposals.")
+        st.stop()
     history = load_history()
     counts = {status: sum(item.get("status") == status for item in history) for status in (
         "pending_mentor_approval", "approved", "revision_requested", "rejected"
@@ -484,9 +515,40 @@ elif page == "New Evaluation":
 # Evaluation history
 # ==========================================
 
+elif page == "Mentor Login":
+    page_heading("Mentor access", "Mentor login", "Sign in to view saved evaluations and record mentor decisions.")
+    if mentor_identity:
+        st.success(f"Signed in as {mentor_identity}.")
+        st.button("Open evaluation history", type="primary", on_click=open_page, args=("Evaluation History",))
+        st.button("Sign out", on_click=sign_out_mentor)
+    else:
+        account = load_account()
+        if account is None:
+            st.info("A mentor account has not been configured. Ask the person running the evaluator to set one up.")
+        else:
+            with st.form("mentor_login_form", clear_on_submit=True):
+                username = st.text_input("Mentor username", max_chars=64)
+                password = st.text_input("Password", type="password", max_chars=512)
+                submitted = st.form_submit_button("Sign in", type="primary")
+            if submitted:
+                result = mentor_throttle().attempt(account, username, password)
+                if result == "ok":
+                    st.session_state["mentor_login"] = (account.version, monotonic() + SESSION_SECONDS)
+                    st.rerun()
+                elif result == "wait":
+                    st.error("Too many attempts. Wait 30 seconds and try again.")
+                else:
+                    st.error("Username or password is incorrect.")
+
+
 elif page == "Evaluation History":
 
     page_heading("Evaluation history", "Review evaluations", "Find a proposal and inspect its evidence, recommendation, and mentor decision.")
+
+    if not mentor_identity:
+        st.info("Mentor sign-in is required to see saved evaluations.")
+        st.button("Go to Mentor Login", type="primary", on_click=open_page, args=("Mentor Login",))
+        st.stop()
 
     history = load_history()
 
@@ -879,7 +941,7 @@ elif page == "Evaluation History":
         status = state.get("status")
 
         st.caption(
-            "Demo mentor access. Approve releases the report. Revise and Reject send decision notices only when automatic email is enabled."
+            "Approve releases the report. Revise and Reject send decision notices only when automatic email is enabled."
         )
 
         attempt = st.session_state.get("report_delivery_attempt")
@@ -923,9 +985,7 @@ elif page == "Evaluation History":
                 f"mentor_form_{selected_id}"
             ):
 
-                mentor = st.text_input(
-                    "Mentor name"
-                )
+                st.caption(f"Decision recorded as: {mentor_identity}")
 
                 comments = st.text_area(
                     "Review comments"
@@ -962,6 +1022,9 @@ elif page == "Evaluation History":
 
                     try:
 
+                        mentor = signed_in_mentor()
+                        if mentor is None:
+                            raise ValueError("Your session expired. Sign in again before submitting.")
                         updated_state = submit_decision(
                             selected_id,
                             action,
@@ -1013,6 +1076,8 @@ elif page == "Evaluation History":
                             "Upload the revised PDF."
                         )
 
+                    if signed_in_mentor() is None:
+                        raise ValueError("Your session expired. Sign in again before uploading a revision.")
                     path = save_uploaded_pdf(
                         revised_file
                     )
