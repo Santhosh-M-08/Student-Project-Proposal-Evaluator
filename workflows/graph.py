@@ -35,6 +35,7 @@ from agents.evaluate import (
 )
 
 from agents.validation import (
+    resolve_citation_excerpts,
     validate_citations,
     check_budget
 )
@@ -203,6 +204,7 @@ def register_review(
         state.get("validation_errors", [])
     )
 
+    review = resolve_citation_excerpts(review, evidence)
     reviews[name] = review.model_dump()
 
     citation_errors = validate_citations(

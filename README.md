@@ -201,11 +201,15 @@ python -m pytest -q
 
 The test suite includes conflict-resolution and human-review scenarios. The `evidence/a2a_exchange.json` file provides an example of the A2A exchange, and `diagrams/workflow.mmd` contains the workflow diagram.
 
+## Docker Deployment
+
+See [DOCKER.md](DOCKER.md) for the Docker Compose setup, service URLs, and persistent storage.
+
 ## Limitations and Future Scope
 
 - AI assessments depend on model quality, retrieval accuracy, and the completeness of the supplied policies.
 - PDF processing relies on extractable text; scanned documents may require OCR preprocessing.
-- The current application uses local services and persistence; containerized deployment and institution-wide authentication are possible future enhancements.
+- The deployment is intended for local use; institution-wide authentication is a future enhancement.
 - AI recommendations support rather than replace academic judgment.
 
 ## Author

@@ -1,3 +1,5 @@
+import os
+
 import chromadb
 
 from config import (
@@ -8,6 +10,13 @@ from config import (
 
 
 def get_client():
+    host = os.getenv("CHROMA_SERVER_HOST")
+    if host:
+        return chromadb.HttpClient(
+            host=host,
+            port=int(os.getenv("CHROMA_SERVER_PORT", "8000")),
+        )
+
     return chromadb.PersistentClient(
         path=str(CHROMA_PATH)
     )

@@ -14,11 +14,12 @@
     },
     {
       "parameters": {
-        "fromEmail": "santhu31102005@gmail.com",
-        "toEmail": "={{ $('Select Evaluation').first().json.recipient_email }}",
+        "fromEmail": "sender@example.com",
+        "toEmail": "={{ $json.recipient_email }}",
         "subject": "={{ $json.email_subject }}",
-        "html": "={{ $json.email_body }}",
-        "options": {}
+        "options": {},
+        "emailFormat": "text",
+        "text": "={{ $json.email_body }}"
       },
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
@@ -28,13 +29,7 @@
       ],
       "id": "9b43ccdc-e093-4889-9f69-96c72e5c5562",
       "name": "Send an Email",
-      "webhookId": "7bbf399a-3d08-42ff-acd0-e491a9c1b09b",
-      "credentials": {
-        "smtp": {
-          "id": "xzlaALfZ66L8uEIH",
-          "name": "SMTP account"
-        }
-      }
+      "webhookId": "7bbf399a-3d08-42ff-acd0-e491a9c1b09b"
     },
     {
       "parameters": {
@@ -43,13 +38,7 @@
             {
               "id": "7fde23a8-7592-4d1c-907f-3fa0e395842d",
               "name": "evaluation_id",
-              "value": "9c706df3-bc95-4689-b91c-fd49ec20096f",
-              "type": "string"
-            },
-            {
-              "id": "40716100-2916-45e6-b5b3-8c2f50e224c5",
-              "name": "recipient_email",
-              "value": "Your test recipient email address",
+              "value": "",
               "type": "string"
             }
           ]
@@ -67,7 +56,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const smtpResult = $input.first().json;\nconst report = $('Verify Mentor Approval').first().json;\nconst selection = $('Select Evaluation').first().json;\n\nreturn [\n  {\n    json: {\n      evaluation_id: report.evaluation_id,\n      proposal: report.proposal,\n      final_verdict: report.final_verdict,\n      mentor_approved: true,\n      recipient: selection.recipient_email,\n      status: \"smtp_submission_completed\",\n      message_id: smtpResult.messageId || null,\n      smtp_response: smtpResult,\n      timestamp: new Date().toISOString()\n    }\n  }\n];"
+        "jsCode": "const smtp = $input.first().json;\nconst report = $('Verify Mentor Approval').first().json;\nreturn [{ json: { evaluation_id: report.evaluation_id, final_verdict: report.final_verdict, status: 'smtp_submission_completed', message_id: smtp.messageId || null } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -80,7 +69,7 @@
     },
     {
       "parameters": {
-        "url": "={{ 'http://127.0.0.1:8000/evaluations/' + $json.evaluation_id + '/release' }}",
+        "url": "={{ 'http://127.0.0.1:8002/evaluations/' + encodeURIComponent($json.evaluation_id.trim()) + '/release' }}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
@@ -146,10 +135,6 @@
     "binaryMode": "separate"
   },
   "versionId": "e9d45517-2168-4e3d-bb23-ec772c3e45ec",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "57d69663e0268fa81908d02e355bf5f521626a269f65fb3949feb46de4d17fd1"
-  },
   "nodeGroups": [],
   "id": "kyAcCPVUOOkGqa34",
   "tags": []

@@ -1,9 +1,11 @@
 import json
 import uuid
 
+from html import escape
 from pathlib import Path
 
 import streamlit as st
+from workflows.report_delivery import dispatch_mentor_decision
 
 from config import (
     BASE_DIR,
@@ -20,7 +22,7 @@ from workflows.approval import (
 
 st.set_page_config(
     page_title="Student Project Proposal Evaluator",
-    page_icon="🎓",
+    page_icon=":material/fact_check:",
     layout="wide"
 )
 
@@ -116,7 +118,7 @@ def load_history():
 
     history = []
 
-    for path in LOG_DIR.glob("evaluation_*.json"):
+    for path in sorted(LOG_DIR.glob("evaluation_*.json"), key=lambda entry: entry.stat().st_mtime):
 
         try:
 
@@ -173,42 +175,76 @@ def display_status(status):
 
 
 # ==========================================
-# Dashboard header
+# Workspace navigation
 # ==========================================
 
-st.title("🎓 Student Project Proposal Evaluator")
-
-st.caption(
-    "Multi-Agent Evaluation System powered by "
-    "CrewAI, LangGraph, A2A and RAG"
+st.markdown(
+    "<style>" + (BASE_DIR / ".streamlit" / "workspace.css").read_text(encoding="utf-8") + "</style>",
+    unsafe_allow_html=True,
 )
 
-st.sidebar.title("Project Evaluator")
 
+def page_heading(section, title, description):
+    st.markdown(
+        f'<header class="pe-page"><div class="pe-kicker">{escape(section)}</div>'
+        f'<h1>{escape(title)}</h1><p>{escape(description)}</p></header>',
+        unsafe_allow_html=True,
+    )
+
+
+STATUS_STYLES = {
+    "approved": ("approved", "\u2713"),
+    "pending_mentor_approval": ("pending", "\u25F7"),
+    "revision_requested": ("revision", "\u21BB"),
+    "revision_required": ("revision", "\u21BB"),
+    "rejected": ("rejected", "\u00D7"),
+    "email": ("email", "\u2709"),
+}
+
+
+def status_pill(text, status):
+    kind, icon = STATUS_STYLES[status]
+    return (
+        f'<span class="pe-pill pe-{kind}"><i aria-hidden="true">{icon}</i>'
+        f'{escape(str(text))}</span>'
+    )
+
+
+def summary_cards(cards, layout="pe-grid"):
+    tiles = []
+    for label, value, accent, *status in cards:
+        content = (
+            status_pill(value, status[0]) if status and status[0] in STATUS_STYLES
+            else f"<strong>{escape(str(value))}</strong>"
+        )
+        tiles.append(
+            f'<div class="pe-card" style="--accent:{accent}"><span>{escape(label)}</span>'
+            f'{content}</div>'
+        )
+    st.markdown(f'<div class="{layout}">{"".join(tiles)}</div>', unsafe_allow_html=True)
+
+
+def open_page(destination):
+    st.session_state["workspace_page"] = destination
+
+
+st.sidebar.markdown(
+    '<div class="pe-brand"><span class="pe-brand-icon" aria-hidden="true">PE</span>'
+    '<div>Proposal Evaluator<small>Academic review workspace</small></div></div>',
+    unsafe_allow_html=True,
+)
 page = st.sidebar.radio(
-    "Navigation",
-    [
-        "Dashboard",
-        "New Evaluation",
-        "Evaluation History",
-        "Knowledge Base"
-    ]
+    "Workspace",
+    ["Dashboard", "New Evaluation", "Evaluation History", "Knowledge Base"],
+    key="workspace_page",
 )
 
-st.sidebar.divider()
-
-st.sidebar.caption("System components")
-
-st.sidebar.write("CrewAI — Agent intelligence")
-st.sidebar.write("LangGraph — Workflow orchestration")
-st.sidebar.write("A2A — Remote specialist")
-st.sidebar.write("ChromaDB — Knowledge retrieval")
-st.sidebar.write("SQLite — Workflow persistence")
-
-st.sidebar.divider()
-
-st.sidebar.caption(
-    "Local demonstration environment"
+with st.sidebar.expander("How the system works"):
+    st.caption("CrewAI agents analyze proposals. LangGraph coordinates review, ChromaDB retrieves policies, and A2A calls a remote specialist. SQLite saves decisions; n8n handles email.")
+st.sidebar.markdown(
+    '<div class="pe-sidebar-note"><strong><span class="pe-sidebar-dot" aria-hidden="true"></span>'
+    'Local demo</strong>Mentor access is for demonstration.</div>',
+    unsafe_allow_html=True,
 )
 
 
@@ -218,56 +254,39 @@ st.sidebar.caption(
 
 if page == "Dashboard":
 
-    history = load_history()
-
-    pending = sum(
-        item.get("status") == "pending_mentor_approval"
-        for item in history
-    )
-
-    approved = sum(
-        item.get("status") == "approved"
-        for item in history
-    )
-
-    rejected = sum(
-        item.get("status") == "rejected"
-        for item in history
-    )
-
-    c1, c2, c3, c4 = st.columns(4)
-
-    c1.metric("Total Evaluations", len(history))
-    c2.metric("Pending Review", pending)
-    c3.metric("Approved Reports", approved)
-    c4.metric("Rejected Reports", rejected)
-
-    st.divider()
-
-    st.subheader("Evaluation workflow")
-
-    st.code(
+    st.markdown(
         """
-Student Proposal
-       ↓
-RAG Evidence Retrieval
-       ↓
-Proposal Analyst
-       ↓
-Technical Reviewer (A2A)
-       ↓
-Budget Reviewer
-       ↓
-Evaluation Coordinator
-       ↓
-Conflict Detection
-       ↓
-Human Mentor Review
-       ↓
-Approved Evaluation Report
+        <header class="pe-hero">
+          <div><div class="pe-kicker">Student proposal review</div>
+          <h1>Project Proposal Evaluator</h1>
+          <p>Submit a proposal, review the evidence behind the assessment, and record a mentor decision.</p></div>
+          <ol class="pe-flow" aria-label="Review process">
+            <li><span>01</span> Submit a PDF</li>
+            <li><span>02</span> Check policies and agent findings</li>
+            <li><span>03</span> Record mentor decision</li>
+            <li><span>04</span> Notify the student</li>
+          </ol>
+        </header>
         """,
-        language=None
+        unsafe_allow_html=True,
     )
+
+    with st.container(horizontal=True, gap="small"):
+        st.button("New evaluation", type="primary", on_click=open_page, args=("New Evaluation",))
+        st.button("Review evaluations", on_click=open_page, args=("Evaluation History",))
+
+    history = load_history()
+    counts = {status: sum(item.get("status") == status for item in history) for status in (
+        "pending_mentor_approval", "approved", "revision_requested", "rejected"
+    )}
+    st.subheader("Review at a glance")
+    summary_cards([
+        ("All evaluations", len(history), "#06b6d4"),
+        ("Awaiting mentor", counts["pending_mentor_approval"], "#b45309"),
+        ("Approved for release", counts["approved"], "#15803d"),
+        ("Revision requested", counts["revision_requested"], "#c2410c"),
+        ("Rejected", counts["rejected"], "#b91c1c"),
+    ])
 
     st.subheader("Recent evaluations")
 
@@ -275,7 +294,7 @@ Approved Evaluation Report
 
         rows = []
 
-        for item in history:
+        for item in reversed(history[-10:]):
 
             rows.append({
                 "Proposal": Path(
@@ -316,20 +335,20 @@ Approved Evaluation Report
 
 elif page == "New Evaluation":
 
-    st.header("Submit a project proposal")
-    student_name = st.text_input(
+    page_heading("New evaluation", "Submit a project proposal", "Add the student details and a PDF. You can use a sample proposal for a quick demo.")
+    student_col, email_col = st.columns(2)
+    student_name = student_col.text_input(
         "Student Name",
         placeholder="Enter your full name"
     )
 
-    student_email = st.text_input(
+    student_email = email_col.text_input(
         "Student Email",
         placeholder="student@example.com"
     )
 
     st.caption(
-        "The mentor-approved evaluation report "
-        "will be sent to this email address."
+        "Mentor decision emails go to this address. Only approved reports are released."
     )
     source = st.radio(
         "Proposal source",
@@ -406,7 +425,7 @@ elif page == "New Evaluation":
                 proposal_path = str(selected_sample)
 
             with st.spinner(
-                "Agents are evaluating the proposal..."
+                "AI evaluation in progress..."
             ):
 
                 if not student_name.strip():
@@ -467,7 +486,7 @@ elif page == "New Evaluation":
 
 elif page == "Evaluation History":
 
-    st.header("Evaluation History")
+    page_heading("Evaluation history", "Review evaluations", "Find a proposal and inspect its evidence, recommendation, and mentor decision.")
 
     history = load_history()
 
@@ -481,7 +500,7 @@ elif page == "Evaluation History":
         for item in history
     }
 
-    ids = list(evaluations.keys())
+    ids = list(reversed(evaluations))
 
     latest = st.session_state.get(
         "latest_evaluation"
@@ -532,7 +551,19 @@ elif page == "Evaluation History":
         f"Evaluation ID: {selected_id}"
     )
 
-    display_status(state.get("status"))
+    status = state.get("status")
+    status_labels = {
+        "approved": "Approved for release",
+        "pending_mentor_approval": "Awaiting mentor",
+        "revision_requested": "Revision requested",
+        "rejected": "Rejected",
+    }
+    recommendation = state.get("final_verdict") or state.get("draft_verdict")
+    summary_cards([
+        ("Review status", status_labels.get(status, readable(status)), "#06b6d4", status),
+        ("Proposal recommendation", readable(recommendation), "#06b6d4", recommendation),
+        ("Full report release", "Ready" if state.get("release_ready") else "Not released", "#06b6d4"),
+    ], layout="pe-review")
 
     overview, reviews_tab, evidence_tab, conflict_tab, mentor_tab = st.tabs([
         "Overview",
@@ -613,7 +644,7 @@ elif page == "Evaluation History":
         )
 
         st.write(
-            "**Final verdict:**",
+            "**Final proposal recommendation:**",
             readable(state.get("final_verdict"))
         )
 
@@ -843,14 +874,24 @@ elif page == "Evaluation History":
 
     with mentor_tab:
 
-        st.subheader("Human-in-the-loop approval")
+        st.subheader("Mentor decision")
 
         status = state.get("status")
 
         st.caption(
-            "Demo mentor identity — authentication "
-            "will be added in the final project."
+            "Demo mentor access. Approve releases the report. Revise and Reject send decision notices only when automatic email is enabled."
         )
+
+        attempt = st.session_state.get("report_delivery_attempt")
+        if attempt and attempt[:2] == (selected_id, state.get("decision_timestamp")):
+            if attempt[2] == "submitted":
+                st.markdown(status_pill("Email submitted to mail server", "email"), unsafe_allow_html=True)
+            elif attempt[2] == "manual":
+                st.info("Automatic email is disabled.")
+            elif attempt[2] == "no_recipient":
+                st.warning("No student email is saved for this evaluation.")
+            else:
+                st.warning("Email not confirmed. Check n8n Executions before retrying.")
 
         if status == "pending_mentor_approval":
 
@@ -914,7 +955,7 @@ elif page == "Evaluation History":
                     )
 
                 submitted = st.form_submit_button(
-                    "Submit Mentor Decision"
+                    "Submit mentor decision", type="primary"
                 )
 
                 if submitted:
@@ -934,6 +975,11 @@ elif page == "Evaluation History":
                             updated_state
                         )
 
+                        st.session_state["report_delivery_attempt"] = (
+                            selected_id,
+                            updated_state.get("decision_timestamp"),
+                            dispatch_mentor_decision(selected_id, updated_state),
+                        )
                         st.rerun()
 
                     except Exception as error:
@@ -972,7 +1018,7 @@ elif page == "Evaluation History":
                     )
 
                     with st.spinner(
-                        "Evaluating revised proposal..."
+                        "AI evaluation in progress..."
                     ):
 
                         updated_state = submit_revision(
@@ -997,7 +1043,6 @@ elif page == "Evaluation History":
             st.success(
                 "Evaluation approved for release."
             )
-
             st.write(
                 "**Mentor:**",
                 state.get("mentor_name")
@@ -1009,7 +1054,7 @@ elif page == "Evaluation History":
             )
 
             st.write(
-                "**Final verdict:**",
+                "**Final proposal recommendation:**",
                 readable(
                     state.get("final_verdict")
                 )
@@ -1020,10 +1065,6 @@ elif page == "Evaluation History":
                 state.get("decision_timestamp")
             )
 
-            st.info(
-                "Email delivery will be connected "
-                "through n8n in Phase 9."
-            )
 
 
         elif status == "rejected":
@@ -1088,7 +1129,7 @@ elif page == "Evaluation History":
 
 elif page == "Knowledge Base":
 
-    st.header("RAG Knowledge Base")
+    page_heading("Knowledge base", "Policy library", "Browse the reference documents the evaluator can cite.")
 
     st.caption(
         "Fictional departmental documents "

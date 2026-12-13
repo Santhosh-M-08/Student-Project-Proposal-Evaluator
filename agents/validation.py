@@ -5,6 +5,33 @@ def normalize(text):
     return " ".join(text.split())
 
 
+def evidence_excerpts(item):
+    """Make reference codes for short, contiguous excerpts of one passage."""
+    evidence_id = item["evidence_id"]
+    clauses = re.split(r"(?<=[.!?;])\s+", normalize(item["text"]))
+    excerpts = {}
+    for clause in clauses:
+        words = clause.split()
+        for start in range(0, len(words), 36):
+            excerpt = " ".join(words[start:start + 36])
+            if excerpt:
+                excerpts[f"{evidence_id}.Q{len(excerpts) + 1}"] = excerpt
+    return excerpts
+
+
+def resolve_citation_excerpts(review, evidence):
+    """Expand only exact excerpt codes belonging to the cited evidence ID."""
+    by_id = {item["evidence_id"]: evidence_excerpts(item) for item in evidence}
+    findings = []
+    for finding in review.findings:
+        excerpts = by_id.get(finding.evidence_id, {})
+        quote = excerpts.get(finding.quote.strip())
+        if quote is not None:
+            finding = finding.model_copy(update={"quote": quote})
+        findings.append(finding)
+    return review.model_copy(update={"findings": findings})
+
+
 def validate_citations(review, evidence):
     evidence_map = {
         item["evidence_id"]: item

@@ -1,0 +1,110 @@
+{
+  "name": "automatic_approved_report_delivery_workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "fromEmail": "sender@example.com",
+        "toEmail": "={{ $json.recipient_email }}",
+        "subject": "={{ $json.email_subject }}",
+        "options": {},
+        "emailFormat": "text",
+        "text": "={{ $json.email_body }}"
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "9b43ccdc-e093-4889-9f69-96c72e5c5562",
+      "name": "Send an Email",
+      "webhookId": "7bbf399a-3d08-42ff-acd0-e491a9c1b09b"
+    },
+    {
+      "parameters": {
+        "jsCode": "const smtp = $input.first().json;\nconst report = $('Verify Mentor Approval').first().json;\nreturn [{ json: { evaluation_id: report.evaluation_id, final_verdict: report.final_verdict, status: 'smtp_submission_completed', message_id: smtp.messageId || null } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "f776d89f-a9ec-4d7c-b236-7860d012984c",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "url": "={{ 'http://127.0.0.1:8002/evaluations/' + encodeURIComponent($json.body.evaluation_id.trim()) + ($json.body.decision === 'revise' || $json.body.decision === 'reject' ? '/decision-notice?decision=' + encodeURIComponent($json.body.decision) + '&decided_at=' + encodeURIComponent($json.body.decided_at) : '/release') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "e34b3e53-9f18-4e5d-811e-f947cbe77cc9",
+      "name": "Verify Mentor Approval"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "replace-with-a-private-random-path",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "fc5e0d3d-b01f-45ed-843d-a4e0ba59ec34",
+      "name": "Mentor Approval Webhook",
+      "webhookId": "fc5e0d3d-b01f-45ed-843d-a4e0ba59ec34"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Send an Email": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Mentor Approval": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mentor Approval Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify Mentor Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": []
+}

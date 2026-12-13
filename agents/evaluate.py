@@ -25,6 +25,8 @@ from agents.evaluation_coordinator import (
 )
 
 from agents.validation import (
+    evidence_excerpts,
+    resolve_citation_excerpts,
     validate_citations,
     check_budget
 )
@@ -52,7 +54,7 @@ STRICT EVIDENCE RULES:
 4. Every policy finding must include:
    - claim
    - evidence_id
-   - exact quote from the retrieved evidence
+   - one exact excerpt code (for example, E3.Q2) in the quote field
 
 5. Never invent evidence IDs or quotations.
 
@@ -97,12 +99,10 @@ not a completed project.
 - Check the proposal and retrieved evidence before
   declaring information missing.
 
-- Copy quotations exactly from retrieved evidence.
-  Do not paraphrase, shorten using ellipses,
-  or combine separate sentences into one quotation.
-
-- Keep quotations short and directly relevant
-  to the finding.
+- In each quote field, choose one displayed excerpt code from the same
+  evidence ID. Return only the code; the system expands it to exact text.
+  Do not copy headings, join excerpts, or create new codes.
+  If no displayed excerpt supports the claim, do not cite that claim.
 
 - Do not invent additional departmental requirements.
 """
@@ -237,11 +237,16 @@ def format_evidence(evidence):
 
     for item in evidence:
 
+        excerpts = evidence_excerpts(item)
+        excerpt_lines = "\n".join(
+            f"{code}: {text}" for code, text in excerpts.items()
+        )
+
         sections.append(
             f"Evidence ID: "
             f"{item['evidence_id']}\n"
             f"Source: {item['citation']}\n"
-            f"Content: {item['text']}"
+            f"Exact excerpt options:\n{excerpt_lines}"
         )
 
     return "\n\n".join(sections)
@@ -457,6 +462,7 @@ def evaluate_proposal(file_path):
                     task.output.raw
                 )
 
+            review = resolve_citation_excerpts(review, allowed_evidence)
             errors = validate_citations(
                 review,
                 allowed_evidence
@@ -572,6 +578,7 @@ def evaluate_proposal(file_path):
                     )
                 )
 
+            review = resolve_citation_excerpts(review, allowed_evidence)
             reviews[name] = review.model_dump()
 
             errors = validate_citations(

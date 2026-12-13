@@ -494,3 +494,43 @@ Automated Evaluation System
         "email_subject": subject,
         "email_body": email_body
     }
+
+@app.get("/evaluations/{evaluation_id}/decision-notice")
+def decision_notice(evaluation_id: UUID, decision: str, decided_at: str):
+    state = load_evaluation(evaluation_id)
+    statuses = {"revise": "revision_requested", "reject": "rejected"}
+    if (
+        decision not in statuses
+        or state.get("status") != statuses[decision]
+        or state.get("mentor_decision") != decision
+        or not state.get("mentor_name")
+        or not decided_at
+        or state.get("decision_timestamp") != decided_at
+        or state.get("release_ready") is not False
+    ):
+        raise HTTPException(status_code=409, detail="No matching mentor decision.")
+
+    recipient = (state.get("student_email") or "").strip()
+    if not recipient:
+        raise HTTPException(status_code=409, detail="No student email is saved.")
+
+    name = state.get("student_name") or "Student"
+    label = "Revision requested" if decision == "revise" else "Proposal rejected"
+    next_step = (
+        "Please upload a revised PDF in the existing evaluation."
+        if decision == "revise" else
+        "This evaluation is closed."
+    )
+    comments = state.get("mentor_comments") or "No additional comments."
+    proposal = Path(state["proposal_file"]).name
+    return {
+        "evaluation_id": str(evaluation_id),
+        "recipient_email": recipient,
+        "email_subject": f"Student proposal: {label}",
+        "email_body": (
+            f"Hello {name},\n\n"
+            f"Mentor decision for {proposal}: {label}.\n\n"
+            f"Mentor comments:\n{comments}\n\n"
+            f"{next_step}\n\nEvaluation ID: {evaluation_id}"
+        ),
+    }

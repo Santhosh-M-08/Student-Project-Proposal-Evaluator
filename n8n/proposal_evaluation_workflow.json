@@ -21,6 +21,18 @@
               "name": "proposal_name",
               "value": "valid_proposal.pdf",
               "type": "string"
+            },
+            {
+              "id": "14019230-1a28-468a-9917-6fbe011c346e",
+              "name": "student_name",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "a86fc94b-f0fa-4a62-a225-8712d3d1fb79",
+              "name": "student_email",
+              "value": "",
+              "type": "string"
             }
           ]
         },
@@ -38,13 +50,21 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://127.0.0.1:8000/evaluations",
+        "url": "http://127.0.0.1:8002/evaluations",
         "sendBody": true,
         "bodyParameters": {
           "parameters": [
             {
               "name": "proposal_name",
               "value": "={{ $json.proposal_name }}"
+            },
+            {
+              "name": "student_name",
+              "value": "={{ $json.student_name }}"
+            },
+            {
+              "name": "student_email",
+              "value": "={{ $json.student_email }}"
             }
           ]
         },
@@ -117,9 +137,6 @@
     "binaryMode": "separate"
   },
   "versionId": "0130a8d3-d128-49c2-a448-83942d4929aa",
-  "meta": {
-    "instanceId": "57d69663e0268fa81908d02e355bf5f521626a269f65fb3949feb46de4d17fd1"
-  },
   "nodeGroups": [],
   "id": "BKWw5hR8zmz4Y7jD",
   "tags": []
